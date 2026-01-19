@@ -1,0 +1,38 @@
+services:
+  products-db:
+    image: postgres:17
+    container_name: products-db
+    environment:
+      POSTGRES_DB: products_db
+      POSTGRES_USER: product_user
+      POSTGRES_PASSWORD: product_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - products_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U product_user -d products_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ms-products:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ms-products
+    depends_on:
+      products-db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://products-db:5432/products_db
+      DB_USER: product_user
+      DB_PASS: product_pass
+      API_KEY_HEADER: X-API-KEY
+      API_KEY_VALUE: product-secret-key
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+volumes:
+  products_db_data:
